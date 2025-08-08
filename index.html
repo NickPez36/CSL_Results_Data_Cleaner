@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canoe Slalom Results Cleaner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .file-input-label {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            background-color: #4f46e5;
+            color: white;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .file-input-label:hover {
+            background-color: #4338ca;
+        }
+        .file-input {
+            display: none;
+        }
+        .gate-col {
+            min-width: 60px;
+            text-align: center;
+        }
+        /* Tab styles */
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            color: #6b7280;
+            transition: all 0.2s;
+        }
+        .tab-button.active {
+            color: #4f46e5;
+            border-bottom-color: #4f46e5;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-full bg-white rounded-xl shadow-lg p-6 md:p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Canoe Slalom Results Cleaner</h1>
+            <p class="mt-2 text-md text-gray-600">Select a results format and upload your file.</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="border-b border-gray-200 mb-6">
+            <nav class="flex flex-wrap -mb-px" aria-label="Tabs">
+                <button class="tab-button active" id="senior-tab-button" onclick="switchTab('senior')">Senior Analysis Results</button>
+                <button class="tab-button" id="junior-tab-button" onclick="switchTab('junior')">JNR/U23 Basic Results</button>
+                <button class="tab-button" id="cross-tab-button" onclick="switchTab('cross')">Kayak Cross Time Trial</button>
+                <button class="tab-button" id="brackets-tab-button" onclick="switchTab('brackets')">Kayak Cross Brackets</button>
+            </nav>
+        </div>
+
+        <!-- Senior Tab Content -->
+        <div id="senior-tab-content" class="tab-content active">
+            <div class="flex flex-col items-center space-y-4 mb-8">
+                <label for="seniorRtfFile" class="file-input-label">Select Senior .rtf File</label>
+                <input type="file" id="seniorRtfFile" class="file-input" accept=".rtf, .txt">
+                <span id="seniorFileName" class="text-gray-500">No file selected</span>
+            </div>
+            <div id="seniorStatusArea" class="text-center min-h-[60px] flex flex-col justify-center items-center space-y-4"></div>
+            <div class="mt-8 overflow-x-auto">
+                <h2 class="text-xl font-semibold mb-4 text-center">Data Preview</h2>
+                <div class="max-h-[60vh] overflow-y-auto rounded-lg border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead id="seniorTableHeader" class="bg-gray-50 sticky top-0"></thead>
+                        <tbody id="seniorResultsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Junior Tab Content -->
+        <div id="junior-tab-content" class="tab-content">
+            <div class="flex flex-col items-center space-y-4 mb-8">
+                <label for="juniorRtfFile" class="file-input-label">Select JNR/U23 .rtf File</label>
+                <input type="file" id="juniorRtfFile" class="file-input" accept=".rtf, .txt">
+                <span id="juniorFileName" class="text-gray-500">No file selected</span>
+            </div>
+            <div id="juniorStatusArea" class="text-center min-h-[60px] flex flex-col justify-center items-center space-y-4"></div>
+            <div class="mt-8 overflow-x-auto">
+                <h2 class="text-xl font-semibold mb-4 text-center">Data Preview</h2>
+                <div class="max-h-[60vh] overflow-y-auto rounded-lg border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead id="juniorTableHeader" class="bg-gray-50 sticky top-0"></thead>
+                        <tbody id="juniorResultsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Kayak Cross Tab Content -->
+        <div id="cross-tab-content" class="tab-content">
+            <div class="flex flex-col items-center space-y-4 mb-8">
+                <label for="crossRtfFile" class="file-input-label">Select Kayak Cross .rtf File</label>
+                <input type="file" id="crossRtfFile" class="file-input" accept=".rtf, .txt">
+                <span id="crossFileName" class="text-gray-500">No file selected</span>
+            </div>
+            <div id="crossStatusArea" class="text-center min-h-[60px] flex flex-col justify-center items-center space-y-4"></div>
+            <div class="mt-8 overflow-x-auto">
+                <h2 class="text-xl font-semibold mb-4 text-center">Data Preview</h2>
+                <div class="max-h-[60vh] overflow-y-auto rounded-lg border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead id="crossTableHeader" class="bg-gray-50 sticky top-0"></thead>
+                        <tbody id="crossResultsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kayak Cross Brackets Tab Content -->
+        <div id="brackets-tab-content" class="tab-content">
+            <div class="flex flex-col items-center space-y-4 mb-8">
+                <label for="bracketsRtfFile" class="file-input-label">Select Kayak Cross Brackets .rtf File</label>
+                <input type="file" id="bracketsRtfFile" class="file-input" accept=".rtf, .txt">
+                <span id="bracketsFileName" class="text-gray-500">No file selected</span>
+            </div>
+            <div id="bracketsStatusArea" class="text-center min-h-[60px] flex flex-col justify-center items-center space-y-4"></div>
+            <div class="mt-8 overflow-x-auto">
+                <h2 class="text-xl font-semibold mb-4 text-center">Data Preview</h2>
+                <div class="max-h-[60vh] overflow-y-auto rounded-lg border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead id="bracketsTableHeader" class="bg-gray-50 sticky top-0"></thead>
+                        <tbody id="bracketsResultsTable" class="bg-white divide-y divide-gray-200"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MAX_GATES = 25;
+
+        // --- Generic Helper Functions ---
+        function parseName(fullName) {
+            const parts = fullName.split(' ');
+            let lastName = [], firstName = [];
+            parts.forEach(part => {
+                if (isNaN(part) && part.length > 1 && part === part.toUpperCase()) {
+                    lastName.push(part);
+                } else if (isNaN(part)) {
+                    firstName.push(part);
+                }
+            });
+            return { lastName: lastName.join(' '), firstName: firstName.join(' ') };
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(button => button.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`${tabName}-tab-button`).classList.add('active');
+            document.getElementById(`${tabName}-tab-content`).classList.add('active');
+        }
+
+        // --- Senior Tab Logic (Unchanged) ---
+        const seniorElements = {
+            fileInput: document.getElementById('seniorRtfFile'),
+            fileNameSpan: document.getElementById('seniorFileName'),
+            tableHeader: document.getElementById('seniorTableHeader'),
+            resultsTable: document.getElementById('seniorResultsTable'),
+            statusArea: document.getElementById('seniorStatusArea'),
+            colspan: 4 + MAX_GATES + 6
+        };
+        
+        function generateSeniorTableHeader() {
+            let headerHtml = '<tr>';
+            const baseHeaders = ["Rank", "Bib", "Athlete Name", "Nation"];
+            const finalHeaders = ["Raw Time", "Total Pen.", "Total Time", "Heats Format", "Raw % Behind", "Total % Behind"];
+            baseHeaders.forEach(h => headerHtml += `<th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
+            for (let i = 1; i <= MAX_GATES; i++) {
+                headerHtml += `<th scope="col" class="gate-col px-2 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Gate ${i}</th>`;
+            }
+            finalHeaders.forEach(h => headerHtml += `<th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
+            headerHtml += '</tr>';
+            seniorElements.tableHeader.innerHTML = headerHtml;
+            seniorElements.resultsTable.innerHTML = `<tr><td colspan="${seniorElements.colspan}" class="text-center text-gray-500 p-8">Upload a file to see the preview.</td></tr>`;
+        }
+
+        function parseSeniorRtfContent(content) {
+            const plainText = content.replace(/\\'[a-f0-9]{2}|[{\\][a-z0-9*]+ ?/gi, '').trim();
+            const lines = plainText.split(/\r?\n/).filter(line => line.trim() !== '');
+            const relevantLines = lines.filter(line => !line.trim().startsWith('Split') && !line.trim().startsWith('Rk.'));
+            const initialResults = [];
+            for (let i = 0; i < relevantLines.length; i += 2) {
+                if (i + 1 >= relevantLines.length) continue;
+                const line1 = relevantLines[i].trim();
+                const line2 = relevantLines[i + 1].trim();
+                const parts1 = line1.split(/\s+/);
+                if (parts1.length < 4) continue;
+                const rank = parts1[0];
+                const bib = parts1[1];
+                const nation = parts1[parts1.length - 2];
+                const fullName = parts1.slice(2, parts1.length - 2).join(' ');
+                const { firstName, lastName } = parseName(fullName);
+                const athleteName = `${firstName} ${lastName}`;
+                const parts2 = line2.split(/\s+/);
+                if (parts2.length < 4) continue;
+                const totalTime = parts2.pop().replace(/\\$/, '').trim();
+                const rawTime = parts2.pop();
+                const totalPenalties = parts2.pop();
+                const penaltyValues = parts2.slice(1);
+                const gateScores = Array.from({ length: MAX_GATES }, (_, j) => penaltyValues[j] || '');
+                initialResults.push({ rank, bib, athleteName, nation, gateScores, totalPenalties, rawTime, totalTime });
+            }
+            if (initialResults.length === 0) return [];
+            const rankOneAthlete = initialResults.find(r => r.rank === '1');
+            if (!rankOneAthlete) {
+                return initialResults.map(row => ({ ...row, heatsFormat: '', rawPercentBehind: 'N/A', totalPercentBehind: 'N/A' }));
+            }
+            const baseRawTime = parseFloat(rankOneAthlete.rawTime);
+            const baseTotalTime = parseFloat(rankOneAthlete.totalTime);
+            return initialResults.map(row => {
+                const rawPercentBehind = baseRawTime > 0 ? ((parseFloat(row.rawTime) / baseRawTime) * 100).toFixed(2) + '%' : 'N/A';
+                const totalPercentBehind = baseTotalTime > 0 ? ((parseFloat(row.totalTime) / baseTotalTime) * 100).toFixed(2) + '%' : 'N/A';
+                return { ...row, heatsFormat: '', rawPercentBehind, totalPercentBehind };
+            });
+        }
+
+        function displaySeniorResults(data) {
+            seniorElements.resultsTable.innerHTML = '';
+            if (data.length === 0) {
+                seniorElements.resultsTable.innerHTML = `<tr><td colspan="${seniorElements.colspan}" class="text-center text-gray-500 p-8">No valid athlete data found.</td></tr>`;
+                return;
+            }
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                let rowHtml = `<td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${row.rank}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.bib}</td><td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.athleteName}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.nation}</td>`;
+                row.gateScores.forEach(score => rowHtml += `<td class="gate-col px-2 py-3 whitespace-nowrap text-sm text-gray-500 font-mono">${score}</td>`);
+                rowHtml += `<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.rawTime}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.totalPenalties}</td><td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">${row.totalTime}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.heatsFormat}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.rawPercentBehind}</td><td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.totalPercentBehind}</td>`;
+                tr.innerHTML = rowHtml;
+                seniorElements.resultsTable.appendChild(tr);
+            });
+        }
+        
+        function createSeniorDownloadButton(data, originalFileName) {
+            if (data.length === 0) return;
+            const baseHeaders = ["Rank", "Bib", "AthleteName", "Nation"];
+            const gateHeaders = Array.from({ length: MAX_GATES }, (_, i) => `Gate ${i + 1}`);
+            const finalHeaders = ["RawTime", "TotalPenalties", "TotalTime", "HeatsFormat", "RawPercentBehind", "TotalPercentBehind"];
+            const csvHeaders = [...baseHeaders, ...gateHeaders, ...finalHeaders];
+            const escapeCsvField = (field) => `"${String(field || '').replace(/"/g, '""')}"`;
+            const csvRows = [csvHeaders.join(',')];
+            data.forEach(row => {
+                const values = [row.rank, row.bib, row.athleteName, row.nation, ...row.gateScores, row.rawTime, row.totalPenalties, row.totalTime, row.heatsFormat, row.rawPercentBehind, row.totalPercentBehind].map(field => escapeCsvField(field));
+                csvRows.push(values.join(','));
+            });
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const downloadButton = document.createElement('a');
+            downloadButton.href = url;
+            downloadButton.download = originalFileName.replace(/\.[^/.]+$/, "") + "_senior_cleaned.csv";
+            downloadButton.className = 'bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors mt-4 inline-block';
+            downloadButton.textContent = 'Download Senior CSV';
+            seniorElements.statusArea.appendChild(downloadButton);
+        }
+
+        // --- Junior Tab Logic (Unchanged) ---
+        const juniorElements = {
+            fileInput: document.getElementById('juniorRtfFile'),
+            fileNameSpan: document.getElementById('juniorFileName'),
+            tableHeader: document.getElementById('juniorTableHeader'),
+            resultsTable: document.getElementById('juniorResultsTable'),
+            statusArea: document.getElementById('juniorStatusArea'),
+            colspan: 13
+        };
+
+        function generateJuniorTableHeader() {
+            let headerHtml = '<tr>';
+            const headers = ["Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation", "Raw Time", "Total Penalties", "Total Time", "Total Time Behind", "Total Time % Behind Winner", "Raw Time Behind Winner", "Raw % Behind Winner"];
+            headers.forEach(h => headerHtml += `<th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
+            headerHtml += '</tr>';
+            juniorElements.tableHeader.innerHTML = headerHtml;
+            juniorElements.resultsTable.innerHTML = `<tr><td colspan="${juniorElements.colspan}" class="text-center text-gray-500 p-8">Upload a file to see the preview.</td></tr>`;
+        }
+
+        function parseJuniorRtfContent(content) {
+            const plainText = content.replace(/\\'[a-f0-9]{2}|[{\\][a-z0-9*]+ ?/gi, '').trim();
+            const lines = plainText.split(/\r?\n/).filter(line => line.trim() !== '');
+            const initialResults = [];
+            
+            lines.forEach(line => {
+                const parts = line.trim().split(/\s+/);
+                if (parts.length < 5) return;
+
+                let nation = '';
+                let nationIndex = -1;
+
+                for (let i = parts.length - 1; i >= 2; i--) {
+                    const part = parts[i];
+                    if (part.length === 3 && part === part.toUpperCase() && isNaN(part)) {
+                         if (i > 1 && i < parts.length -1 && !/^[A-Z]+$/.test(parts[i-1]) && !isNaN(parseFloat(parts[i+1]))) {
+                             nation = part;
+                             nationIndex = i;
+                             break;
+                         } else if (i > 1 && !isNaN(parseFloat(parts[i+1])) && isNaN(parts[i-1])) {
+                             nation = part;
+                             nationIndex = i;
+                             break;
+                         }
+                    }
+                }
+                
+                if (nationIndex === -1) {
+                    nationIndex = parts.findIndex((p, i) => i > 1 && p.length === 3 && p === p.toUpperCase() && !isNaN(parseFloat(parts[i+1])));
+                    if (nationIndex !== -1) {
+                        nation = parts[nationIndex];
+                    } else {
+                        return;
+                    }
+                }
+
+                const rank = parts[0];
+                const bib = parts[1];
+                const fullName = parts.slice(2, nationIndex).join(' ');
+                const { firstName, lastName } = parseName(fullName);
+                const athleteName = `${firstName} ${lastName}`;
+                
+                const rawTime = parts[nationIndex + 1];
+                const totalPenalties = parts[nationIndex + 2];
+                const totalTime = parts[nationIndex + 3];
+
+                initialResults.push({ rank, bib, athleteName, lastName, firstName, nation, rawTime, totalPenalties, totalTime });
+            });
+
+            if (initialResults.length === 0) return [];
+
+            const rankOneAthlete = initialResults.find(r => r.rank === '1');
+            if (!rankOneAthlete) {
+                return initialResults.map(row => ({ 
+                    ...row, 
+                    totalTimeBehind: 'N/A',
+                    totalPercentBehindWinner: 'N/A',
+                    rawTimeBehindWinner: 'N/A',
+                    rawPercentBehindWinner: 'N/A'
+                }));
+            }
+
+            const baseRawTime = parseFloat(rankOneAthlete.rawTime);
+            const baseTotalTime = parseFloat(rankOneAthlete.totalTime);
+
+            return initialResults.map(row => {
+                const athleteRawTime = parseFloat(row.rawTime);
+                const athleteTotalTime = parseFloat(row.totalTime);
+
+                return { 
+                    ...row,
+                    totalTimeBehind: (athleteTotalTime - baseTotalTime).toFixed(2),
+                    totalPercentBehindWinner: baseTotalTime > 0 ? ((athleteTotalTime / baseTotalTime) * 100).toFixed(2) + '%' : 'N/A',
+                    rawTimeBehindWinner: (athleteRawTime - baseRawTime).toFixed(2),
+                    rawPercentBehindWinner: baseRawTime > 0 ? ((athleteRawTime / baseRawTime) * 100).toFixed(2) + '%' : 'N/A'
+                };
+            });
+        }
+        
+        function displayJuniorResults(data) {
+            juniorElements.resultsTable.innerHTML = '';
+            if (data.length === 0) {
+                juniorElements.resultsTable.innerHTML = `<tr><td colspan="${juniorElements.colspan}" class="text-center text-gray-500 p-8">No valid athlete data found.</td></tr>`;
+                return;
+            }
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${row.rank}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.bib}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.athleteName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.lastName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.firstName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.nation}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.rawTime}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.totalPenalties}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">${row.totalTime}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.totalTimeBehind}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.totalPercentBehindWinner}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.rawTimeBehindWinner}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.rawPercentBehindWinner}</td>
+                `;
+                juniorElements.resultsTable.appendChild(tr);
+            });
+        }
+
+        function createJuniorDownloadButton(data, originalFileName) {
+            if (data.length === 0) return;
+            const csvHeaders = ["Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation", "Raw Time", "Total Penalties", "Total Time", "Total Time Behind", "Total Time % Behind Winner", "Raw Time Behind Winner", "Raw % Behind Winner"];
+            const escapeCsvField = (field) => `"${String(field || '').replace(/"/g, '""')}"`;
+            const csvRows = [csvHeaders.join(',')];
+            data.forEach(row => {
+                const values = [
+                    row.rank, row.bib, row.athleteName, row.lastName, row.firstName,
+                    row.nation, row.rawTime, row.totalPenalties, row.totalTime,
+                    row.totalTimeBehind, row.totalPercentBehindWinner,
+                    row.rawTimeBehindWinner, row.rawPercentBehindWinner
+                ].map(field => escapeCsvField(field));
+                csvRows.push(values.join(','));
+            });
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const downloadButton = document.createElement('a');
+            downloadButton.href = url;
+            downloadButton.download = originalFileName.replace(/\.[^/.]+$/, "") + "_junior_cleaned.csv";
+            downloadButton.className = 'bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors mt-4 inline-block';
+            downloadButton.textContent = 'Download JNR/U23 CSV';
+            juniorElements.statusArea.appendChild(downloadButton);
+        }
+
+        // --- Kayak Cross Tab Logic ---
+        const crossElements = {
+            fileInput: document.getElementById('crossRtfFile'),
+            fileNameSpan: document.getElementById('crossFileName'),
+            tableHeader: document.getElementById('crossTableHeader'),
+            resultsTable: document.getElementById('crossResultsTable'),
+            statusArea: document.getElementById('crossStatusArea'),
+            colspan: 13 
+        };
+
+        function generateCrossTableHeader() {
+            let headerHtml = '<tr>';
+            const headers = ["Round", "Phase", "Class", "Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation", "Time", "Time Behind", "% Behind Winner", "Faults"];
+            headers.forEach(h => headerHtml += `<th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
+            headerHtml += '</tr>';
+            crossElements.tableHeader.innerHTML = headerHtml;
+            crossElements.resultsTable.innerHTML = `<tr><td colspan="${crossElements.colspan}" class="text-center text-gray-500 p-8">Upload a file to see the preview.</td></tr>`;
+        }
+
+        function parseCrossRtfContent(content, fileName) {
+            const plainText = content.replace(/\\'[a-f0-9]{2}|[{\\][a-z0-9*]+ ?/gi, '').trim();
+            const lines = plainText.split(/\r?\n/).filter(line => line.trim() !== '');
+            const initialResults = [];
+            
+            let eventClass = "N/A";
+            if (fileName.includes('WCSLX')) {
+                eventClass = 'WCSLX';
+            } else if (fileName.includes('MCSLX')) {
+                eventClass = 'MCSLX';
+            }
+
+            lines.forEach(line => {
+                let currentLine = line.trim();
+                
+                let faults = '';
+                const faultIndex = currentLine.indexOf('FLT');
+                if (faultIndex !== -1) {
+                    const faultMatch = currentLine.match(/FLT\s\([A-Z0-9]\)/);
+                    if (faultMatch) {
+                        faults = faultMatch[0];
+                    }
+                    currentLine = currentLine.substring(0, faultIndex).trim();
+                }
+
+                if (currentLine.endsWith(' H')) {
+                    currentLine = currentLine.slice(0, -2).trim();
+                }
+
+                let parts = currentLine.split(/\s+/);
+                if (parts.length > 1 && parts[parts.length - 1].startsWith('+')) {
+                    parts.pop();
+                }
+                
+                if (parts.length < 4) return; 
+
+                const rank = parts[0];
+                const bib = parts[1];
+                
+                let nation = '';
+                let nationIndex = -1;
+                for (let i = 2; i < parts.length - 1; i++) {
+                    const isNationCandidate = /^[A-Z]{3}$/.test(parts[i]);
+                    const isNextPartANumber = !isNaN(parseFloat(parts[i+1]));
+                    if(isNationCandidate && isNextPartANumber) {
+                        nation = parts[i];
+                        nationIndex = i;
+                        break;
+                    }
+                }
+
+                if (nationIndex === -1) return;
+
+                const time = parts[nationIndex + 1];
+                const nameParts = parts.slice(2, nationIndex);
+                const fullName = nameParts.join(' ');
+                const { firstName, lastName } = parseName(fullName);
+                const athleteName = `${firstName} ${lastName}`;
+                
+                initialResults.push({
+                    round: 'Time Trial',
+                    phase: "Time Trial",
+                    class: eventClass,
+                    rank,
+                    bib,
+                    athleteName,
+                    lastName,
+                    firstName,
+                    nation, 
+                    time,
+                    faults
+                });
+            });
+
+            if (initialResults.length === 0) return [];
+
+            const rankOneAthlete = initialResults.find(r => r.rank === '1');
+            if (!rankOneAthlete) {
+                return initialResults.map(row => ({ 
+                    ...row, 
+                    timeBehind: 'N/A',
+                    percentBehindWinner: 'N/A'
+                }));
+            }
+
+            const baseTime = parseFloat(rankOneAthlete.time);
+
+            return initialResults.map(row => {
+                const athleteTime = parseFloat(row.time);
+                return { 
+                    ...row,
+                    timeBehind: row.rank === '1' ? '0.00' : (athleteTime - baseTime).toFixed(2),
+                    percentBehindWinner: baseTime > 0 ? ((athleteTime / baseTime) * 100).toFixed(2) + '%' : 'N/A'
+                };
+            });
+        }
+
+        function displayCrossResults(data) {
+            crossElements.resultsTable.innerHTML = '';
+            if (data.length === 0) {
+                crossElements.resultsTable.innerHTML = `<tr><td colspan="${crossElements.colspan}" class="text-center text-gray-500 p-8">No valid athlete data found.</td></tr>`;
+                return;
+            }
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.round}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.phase}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.class}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${row.rank}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.bib}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.athleteName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.lastName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.firstName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.nation}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-900">${row.time}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.timeBehind}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.percentBehindWinner}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-red-600">${row.faults}</td>
+                `;
+                crossElements.resultsTable.appendChild(tr);
+            });
+        }
+
+        function createCrossDownloadButton(data, originalFileName) {
+            if (data.length === 0) return;
+            const csvHeaders = ["Round", "Phase", "Class", "Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation", "Time", "Time Behind", "% Behind Winner", "Faults"];
+            const escapeCsvField = (field) => `"${String(field || '').replace(/"/g, '""')}"`;
+            const csvRows = [csvHeaders.join(',')];
+            data.forEach(row => {
+                const values = [
+                    row.round, row.phase, row.class, row.rank, row.bib, row.athleteName, row.lastName,
+                    row.firstName, row.nation, row.time, row.timeBehind,
+                    row.percentBehindWinner, row.faults
+                ].map(field => escapeCsvField(field));
+                csvRows.push(values.join(','));
+            });
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const downloadButton = document.createElement('a');
+            downloadButton.href = url;
+            downloadButton.download = originalFileName.replace(/\.[^/.]+$/, "") + "_cross_cleaned.csv";
+            downloadButton.className = 'bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors mt-4 inline-block';
+            downloadButton.textContent = 'Download Kayak Cross CSV';
+            crossElements.statusArea.innerHTML = ''; // Clear status message
+            crossElements.statusArea.appendChild(downloadButton);
+        }
+
+        // --- Kayak Cross Brackets Tab Logic ---
+        const bracketsElements = {
+            fileInput: document.getElementById('bracketsRtfFile'),
+            fileNameSpan: document.getElementById('bracketsFileName'),
+            tableHeader: document.getElementById('bracketsTableHeader'),
+            resultsTable: document.getElementById('bracketsResultsTable'),
+            statusArea: document.getElementById('bracketsStatusArea'),
+            colspan: 9 // Updated for the final view
+        };
+
+        function generateBracketsTableHeader() {
+            let headerHtml = '<tr>';
+            const headers = ["Round", "Phase", "Class", "Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation"];
+            headers.forEach(h => headerHtml += `<th scope="col" class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">${h}</th>`);
+            headerHtml += '</tr>';
+            bracketsElements.tableHeader.innerHTML = headerHtml;
+            bracketsElements.resultsTable.innerHTML = `<tr><td colspan="${bracketsElements.colspan}" class="text-center text-gray-500 p-8">Upload a file to see the preview.</td></tr>`;
+        }
+        
+        function parseBracketsRtfContent(content, fileName) {
+            const plainText = content.replace(/\\'[a-f0-9]{2}|[{\\][a-z0-9*]+ ?/gi, '').trim();
+            const lines = plainText.split(/\r?\n/).filter(line => line.trim() !== '');
+            const results = [];
+            
+            let eventClass = "N/A";
+            if (fileName.includes('WCSLX')) {
+                eventClass = 'WCSLX';
+            } else if (fileName.includes('MCSLX')) {
+                eventClass = 'MCSLX';
+            }
+
+            lines.forEach(line => {
+                const parts = line.trim().split(/\s+/);
+                if (parts.length < 3 || isNaN(parts[0])) return;
+
+                const rank = parseInt(parts[0], 10);
+                let phase = '';
+                if (rank >= 1 && rank <= 4) {
+                    phase = 'Final';
+                } else if (rank >= 5 && rank <= 8) {
+                    phase = 'Semi-Final';
+                } else if (rank >= 9 && rank <= 16) {
+                    phase = 'Quarter-Final';
+                } else if (rank >= 17 && rank <= 32) {
+                    phase = 'Heats';
+                } else {
+                    return; // Skip ranks outside 1-32
+                }
+                
+                let lastNameParts = [];
+                let firstNameParts = [];
+                let nation = '';
+                let currentIndex = 1; 
+
+                while (currentIndex < parts.length && /^[A-Z]+$/.test(parts[currentIndex]) && parts[currentIndex].length !== 3) {
+                    lastNameParts.push(parts[currentIndex]);
+                    currentIndex++;
+                }
+                
+                while (currentIndex < parts.length && /^[A-Z][a-z]+$/.test(parts[currentIndex])) {
+                    firstNameParts.push(parts[currentIndex]);
+                    currentIndex++;
+                }
+
+                if (currentIndex < parts.length && /^[A-Z]{3}$/.test(parts[currentIndex])) {
+                    nation = parts[currentIndex];
+                }
+
+                const lastName = lastNameParts.join(' ');
+                const firstName = firstNameParts.join(' ');
+                
+                if (!lastName || !firstName || !nation) return;
+
+                const athleteName = `${firstName} ${lastName}`;
+
+                results.push({
+                    round: 'Brackets',
+                    class: eventClass,
+                    phase: phase,
+                    rank: rank,
+                    bib: '', // Keep bib column blank
+                    athleteName: athleteName,
+                    lastName: lastName,
+                    firstName: firstName,
+                    nation: nation
+                });
+            });
+
+            return results;
+        }
+
+        function displayBracketsResults(data) {
+             bracketsElements.resultsTable.innerHTML = '';
+            if (data.length === 0) {
+                bracketsElements.resultsTable.innerHTML = `<tr><td colspan="${bracketsElements.colspan}" class="text-center text-gray-500 p-8">No valid athlete data found.</td></tr>`;
+                return;
+            }
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.round}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.phase}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.class}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${row.rank}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.bib}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.athleteName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.lastName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${row.firstName}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm font-semibold text-gray-700">${row.nation}</td>
+                `;
+                bracketsElements.resultsTable.appendChild(tr);
+            });
+        }
+
+        function createBracketsDownloadButton(data, originalFileName) {
+            if (data.length === 0) return;
+            const csvHeaders = ["Round", "Phase", "Class", "Rank", "Bib", "Athlete Name", "Last Name", "First Name", "Nation"];
+            const escapeCsvField = (field) => `"${String(field || '').replace(/"/g, '""')}"`;
+            const csvRows = [csvHeaders.join(',')];
+            data.forEach(row => {
+                const values = [
+                    row.round, row.phase, row.class, row.rank, row.bib, row.athleteName, row.lastName,
+                    row.firstName, row.nation
+                ].map(field => escapeCsvField(field));
+                csvRows.push(values.join(','));
+            });
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const downloadButton = document.createElement('a');
+            downloadButton.href = url;
+            downloadButton.download = originalFileName.replace(/\.[^/.]+$/, "") + "_brackets_cleaned.csv";
+            downloadButton.className = 'bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition-colors mt-4 inline-block';
+            downloadButton.textContent = 'Download Brackets CSV';
+            bracketsElements.statusArea.innerHTML = ''; // Clear status message
+            bracketsElements.statusArea.appendChild(downloadButton);
+        }
+
+
+        // --- Event Listeners and Initial Setup ---
+        seniorElements.fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                seniorElements.fileNameSpan.textContent = file.name;
+                seniorElements.statusArea.innerHTML = `<button class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg" onclick="processSeniorFile()">Process File</button>`;
+            }
+        });
+
+        function processSeniorFile() {
+            const file = seniorElements.fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = parseSeniorRtfContent(e.target.result);
+                displaySeniorResults(data);
+                seniorElements.statusArea.innerHTML = `<p class="text-green-600 font-medium">Processing complete!</p>`;
+                createSeniorDownloadButton(data, file.name);
+            };
+            reader.readAsText(file);
+        }
+
+        juniorElements.fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                juniorElements.fileNameSpan.textContent = file.name;
+                juniorElements.statusArea.innerHTML = `<button class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg" onclick="processJuniorFile()">Process File</button>`;
+            }
+        });
+
+        function processJuniorFile() {
+            const file = juniorElements.fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = parseJuniorRtfContent(e.target.result);
+                displayJuniorResults(data);
+                juniorElements.statusArea.innerHTML = `<p class="text-green-600 font-medium">Processing complete!</p>`;
+                createJuniorDownloadButton(data, file.name);
+            };
+            reader.readAsText(file);
+        }
+
+        crossElements.fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                crossElements.fileNameSpan.textContent = file.name;
+                crossElements.statusArea.innerHTML = `<button class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg" onclick="processCrossFile()">Process File</button>`;
+            }
+        });
+
+        function processCrossFile() {
+            const file = crossElements.fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = parseCrossRtfContent(e.target.result, file.name);
+                displayCrossResults(data);
+                createCrossDownloadButton(data, file.name);
+            };
+            reader.readAsText(file);
+        }
+        
+        bracketsElements.fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                bracketsElements.fileNameSpan.textContent = file.name;
+                bracketsElements.statusArea.innerHTML = `<button class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded-lg" onclick="processBracketsFile()">Process File</button>`;
+            }
+        });
+
+        function processBracketsFile() {
+            const file = bracketsElements.fileInput.files[0];
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const data = parseBracketsRtfContent(e.target.result, file.name);
+                displayBracketsResults(data);
+                createBracketsDownloadButton(data, file.name);
+            };
+            reader.readAsText(file);
+        }
+
+        // Initial page load setup
+        generateSeniorTableHeader();
+        generateJuniorTableHeader();
+        generateCrossTableHeader();
+        generateBracketsTableHeader();
+    </script>
+</body>
+</html>
