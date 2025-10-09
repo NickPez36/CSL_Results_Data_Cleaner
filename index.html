@@ -604,7 +604,7 @@
             tableHeader: document.getElementById('bracketsTableHeader'),
             resultsTable: document.getElementById('bracketsResultsTable'),
             statusArea: document.getElementById('bracketsStatusArea'),
-            colspan: 9 // Updated for the final view
+            colspan: 9
         };
 
         function generateBracketsTableHeader() {
@@ -630,9 +630,10 @@
 
             lines.forEach(line => {
                 const parts = line.trim().split(/\s+/);
-                if (parts.length < 3 || isNaN(parts[0])) return;
-
                 const rank = parseInt(parts[0], 10);
+
+                if (isNaN(rank) || parts.length < 3) return;
+
                 let phase = '';
                 if (rank >= 1 && rank <= 4) {
                     phase = 'Final';
@@ -642,31 +643,28 @@
                     phase = 'Quarter-Final';
                 } else if (rank >= 17 && rank <= 32) {
                     phase = 'Heats';
+                } else if (rank >= 33 && rank <= 42) {
+                    phase = 'Repechage';
                 } else {
-                    return; // Skip ranks outside 1-32
+                    return; 
                 }
                 
-                let lastNameParts = [];
-                let firstNameParts = [];
                 let nation = '';
-                let currentIndex = 1; 
-
-                while (currentIndex < parts.length && /^[A-Z]+$/.test(parts[currentIndex]) && parts[currentIndex].length !== 3) {
-                    lastNameParts.push(parts[currentIndex]);
-                    currentIndex++;
+                let nationIndex = -1;
+                for (let i = parts.length - 1; i > 0; i--) {
+                    if (/^[A-Z]{3}$/.test(parts[i])) {
+                        nation = parts[i];
+                        nationIndex = i;
+                        break;
+                    }
                 }
+
+                if (nationIndex === -1) return;
+
+                const nameParts = parts.slice(1, nationIndex);
+                const fullName = nameParts.join(' ');
                 
-                while (currentIndex < parts.length && /^[A-Z][a-z]+$/.test(parts[currentIndex])) {
-                    firstNameParts.push(parts[currentIndex]);
-                    currentIndex++;
-                }
-
-                if (currentIndex < parts.length && /^[A-Z]{3}$/.test(parts[currentIndex])) {
-                    nation = parts[currentIndex];
-                }
-
-                const lastName = lastNameParts.join(' ');
-                const firstName = firstNameParts.join(' ');
+                const { firstName, lastName } = parseName(fullName);
                 
                 if (!lastName || !firstName || !nation) return;
 
@@ -677,7 +675,7 @@
                     class: eventClass,
                     phase: phase,
                     rank: rank,
-                    bib: '', // Keep bib column blank
+                    bib: '', 
                     athleteName: athleteName,
                     lastName: lastName,
                     firstName: firstName,
@@ -824,3 +822,4 @@
     </script>
 </body>
 </html>
+
